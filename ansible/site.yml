@@ -1,0 +1,13 @@
+---
+- name: Configure MongoDB database server
+  hosts: databases
+  become: true
+  roles:
+    - mongodb
+
+- name: Deploy TravelMemory web application
+  hosts: webservers
+  become: true
+  roles:
+    - nodejs
+    - app

@@ -1,0 +1,21 @@
+---
+app_repo_url: "https://github.com/UnpredictablePrashant/TravelMemory.git"
+app_path: "/opt/travelmemory"
+backend_port: 3001
+frontend_port: 3000
+frontend_host: "0.0.0.0"
+web_public_ip: "13.126.155.126"
+
+db_private_ip: "10.0.2.215"
+mongo_db_name: "travelmemory"
+mongo_root_user: "adminuser"
+mongo_root_password: '{{ lookup("env", "MONGO_ROOT_PASSWORD") }}'
+mongo_app_user: "travelmemoryapp"
+mongo_app_password: '{{ lookup("env", "MONGO_APP_PASSWORD") }}'
+
+backend_env:
+  PORT: "{{ backend_port }}"
+  MONGO_URI: "mongodb://{{ mongo_app_user }}:{{ mongo_app_password }}@{{ db_private_ip }}:27017/{{ mongo_db_name }}?authSource={{ mongo_db_name }}"
+
+frontend_env:
+  REACT_APP_BACKEND_URL: "http://{{ web_public_ip }}:{{ backend_port }}"

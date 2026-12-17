@@ -1,0 +1,59 @@
+---
+- name: Clone source repository
+  git:
+    repo: "{{ app_repo_url }}"
+    dest: "{{ app_path }}"
+    version: main
+    force: true
+
+- name: Ensure backend .env exists
+  copy:
+    dest: "{{ app_path }}/backend/.env"
+    content: |
+      PORT={{ backend_port }}
+      MONGO_URI=mongodb://{{ mongo_app_user }}:{{ mongo_app_password }}@{{ db_private_ip }}:27017/{{ mongo_db_name }}?authSource={{ mongo_db_name }}
+
+- name: Ensure frontend .env exists
+  copy:
+    dest: "{{ app_path }}/frontend/.env"
+    content: |
+      REACT_APP_BACKEND_URL=http://{{ web_public_ip }}:{{ backend_port }}
+
+- name: Install backend dependencies
+  npm:
+    path: "{{ app_path }}/backend"
+    state: present
+
+- name: Install frontend dependencies
+  npm:
+    path: "{{ app_path }}/frontend"
+    state: present
+
+- name: Build frontend production bundle
+  command: npm run build
+  args:
+    chdir: "{{ app_path }}/frontend"
+
+- name: Install PM2 for process management
+  npm:
+    name: pm2
+    global: true
+
+- name: Start backend application with PM2
+  command: pm2 start index.js --name travelmemory-backend
+  args:
+    chdir: "{{ app_path }}/backend"
+  environment:
+    PORT: "{{ backend_port }}"
+    MONGO_URI: "mongodb://{{ mongo_app_user }}:{{ mongo_app_password }}@{{ db_private_ip }}:27017/{{ mongo_db_name }}?authSource={{ mongo_db_name }}"
+
+- name: Start frontend static server with PM2
+  command: pm2 serve build 3000 --name travelmemory-frontend --spa
+  args:
+    chdir: "{{ app_path }}/frontend"
+  ignore_errors: true
+
+- name: Save PM2 process list
+  command: pm2 save
+  become: true
+  ignore_errors: true
